@@ -1,0 +1,21 @@
+{
+  "generated_at": "2026-12-08T18:28:25",
+  "disclaimer": "Plots are simulation/software verification unless marked LIVE.",
+  "reacquisition_mean_s": 0.6,
+  "reacquisition_std_s": 0.0,
+  "tag_latency_median_ms": 3.57,
+  "incorrect_id_ignored_trials": 10,
+  "correct_id_guided_trials": 10,
+  "live_fps": null,
+  "plots": [
+    "evidence\\plots\\01_guidance_state_timeline.png",
+    "evidence\\plots\\02_alignment_error.png",
+    "evidence\\plots\\03_apriltag_latency_hist.png",
+    "evidence\\plots\\04_processing_rate_proxy.png",
+    "evidence\\plots\\05_reacquisition_times.png",
+    "evidence\\plots\\06_detection_vs_range_proxy.png",
+    "evidence\\plots\\07_incorrect_id_rejection.png",
+    "evidence\\plots\\00_cdr_summary_slide.png"
+  ],
+  "timeseries_csv": "evidence\\plots\\simulated_mission_timeseries.csv"
+}

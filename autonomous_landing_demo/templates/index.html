@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>OATS — Landing Guidance Demo (CDR)</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <header class="top">
+    <div>
+      <p class="eyebrow">Purdue OATS Senior Design · VECTAR · Critical Design Review</p>
+      <h1>Precision Landing Vision Demo</h1>
+      <p class="sub">AprilTag guidance + YOLO context · no flight commands</p>
+    </div>
+    <div class="badges">
+      <div class="badge-sim">SIMULATED GPS</div>
+      <div class="badge-safe">NO FLIGHT CMDS</div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="video-panel">
+      <img id="video" src="{{ url_for('video_feed') }}" alt="Live camera feed with guidance overlays" />
+    </section>
+
+    <aside class="side">
+      <section class="block">
+        <h2>Guidance State</h2>
+        <p class="state" id="guide-state">—</p>
+        <dl>
+          <div><dt>Direction</dt><dd id="guide-dir">—</dd></div>
+          <div><dt>Offset X</dt><dd id="guide-dx">—</dd></div>
+          <div><dt>Offset Y</dt><dd id="guide-dy">—</dd></div>
+          <div><dt>In tolerance</dt><dd id="guide-tol">—</dd></div>
+          <div><dt>Reacq. time</dt><dd id="guide-reacq">—</dd></div>
+        </dl>
+        <p class="warning" id="guide-note">Visual ALIGNED/HOLD ≠ autonomous landing success.</p>
+      </section>
+
+      <section class="block">
+        <h2>AprilTag 36h11</h2>
+        <dl>
+          <div><dt>Landing ID</dt><dd id="tag-landing-id">—</dd></div>
+          <div><dt>Landing seen</dt><dd id="tag-seen">—</dd></div>
+          <div><dt>IDs in view</dt><dd id="tag-ids">—</dd></div>
+          <div><dt>Tag latency</dt><dd id="tag-ms">—</dd></div>
+        </dl>
+      </section>
+
+      <section class="block">
+        <h2>Performance</h2>
+        <dl>
+          <div><dt>Vision FPS</dt><dd id="fps">—</dd></div>
+          <div><dt>YOLO latency</dt><dd id="yolo-ms">—</dd></div>
+          <div><dt>Tag latency</dt><dd id="perf-tag-ms">—</dd></div>
+        </dl>
+      </section>
+
+      <section class="block">
+        <h2>YOLO (context only)</h2>
+        <label class="toggle">
+          <input type="checkbox" id="yolo-toggle" checked />
+          <span>Enable YOLO</span>
+        </label>
+        <p class="meta" id="yolo-status">Loading…</p>
+        <p class="meta" id="yolo-note"></p>
+      </section>
+
+      <section class="block">
+        <h2>Pose / distance</h2>
+        <p class="meta" id="pose-label">—</p>
+        <dl>
+          <div><dt>Distance</dt><dd id="pose-dist">—</dd></div>
+        </dl>
+      </section>
+
+      <section class="block">
+        <h2>Camera</h2>
+        <dl>
+          <div><dt>Status</dt><dd id="cam-status">—</dd></div>
+          <div><dt>Index</dt><dd id="cam-index">—</dd></div>
+          <div><dt>Backend</dt><dd id="cam-backend">—</dd></div>
+          <div><dt>Mode</dt><dd id="cam-mode">—</dd></div>
+        </dl>
+      </section>
+
+      <section class="block gps-block">
+        <h2>GPS <span class="sim-tag">SIMULATED</span></h2>
+        <p class="warning">Not connected to CubePilot / NATS.</p>
+        <dl>
+          <div><dt>Latitude</dt><dd id="gps-lat">—</dd></div>
+          <div><dt>Longitude</dt><dd id="gps-lon">—</dd></div>
+          <div><dt>Altitude</dt><dd id="gps-alt">—</dd></div>
+        </dl>
+      </section>
+    </aside>
+  </main>
+
+  <script>
+    const yoloToggle = document.getElementById("yolo-toggle");
+
+    function fmt(v, digits=1, suffix="") {
+      if (v === null || v === undefined || v === "") return "—";
+      if (typeof v === "number") return v.toFixed(digits) + suffix;
+      return String(v) + suffix;
+    }
+
+    async function refreshStatus() {
+      try {
+        const res = await fetch("/api/status");
+        const data = await res.json();
+        const g = data.guidance || {};
+
+        const stateEl = document.getElementById("guide-state");
+        stateEl.textContent = g.state || "—";
+        stateEl.dataset.state = g.state || "";
+
+        document.getElementById("guide-dir").textContent = g.direction || "—";
+        document.getElementById("guide-dx").textContent = fmt(g.offset_x_px, 1, " px");
+        document.getElementById("guide-dy").textContent = fmt(g.offset_y_px, 1, " px");
+        document.getElementById("guide-tol").textContent = g.in_tolerance ? "YES" : "NO";
+        document.getElementById("guide-reacq").textContent = fmt(g.reacquisition_time_s, 2, " s");
+
+        document.getElementById("tag-landing-id").textContent = data.apriltag.landing_marker_id;
+        document.getElementById("tag-seen").textContent = data.apriltag.landing_seen ? "YES" : "NO";
+        document.getElementById("tag-ids").textContent = (data.apriltag.marker_ids || []).join(", ") || "none";
+        document.getElementById("tag-ms").textContent = fmt(data.apriltag.latency_ms, 1, " ms");
+
+        document.getElementById("fps").textContent = fmt(data.performance.fps, 1);
+        document.getElementById("yolo-ms").textContent = fmt(data.performance.yolo_latency_ms, 0, " ms");
+        document.getElementById("perf-tag-ms").textContent = fmt(data.performance.apriltag_latency_ms, 1, " ms");
+
+        yoloToggle.checked = data.yolo.enabled;
+        document.getElementById("yolo-status").textContent = data.yolo.ready
+          ? (data.yolo.enabled ? "Ready · CPU · yolov8n" : "Loaded · disabled")
+          : ("Not ready" + (data.yolo.error ? ": " + data.yolo.error : ""));
+        document.getElementById("yolo-note").textContent = data.yolo_note || "";
+
+        const poseStatus = data.pose_status || {};
+        document.getElementById("pose-label").textContent = poseStatus.label || "—";
+        if (data.pose && data.pose.calibrated) {
+          document.getElementById("pose-dist").textContent = fmt(data.pose.distance_m, 3, " m (calibrated est.)");
+        } else {
+          document.getElementById("pose-dist").textContent = "n/a (uncalibrated)";
+        }
+
+        document.getElementById("cam-status").textContent = data.camera.connected ? "Connected" : "Disconnected";
+        document.getElementById("cam-status").className = data.camera.connected ? "ok" : "bad";
+        document.getElementById("cam-index").textContent = data.camera.device_index;
+        document.getElementById("cam-backend").textContent = data.camera.backend || "—";
+        document.getElementById("cam-mode").textContent = data.camera.monochrome
+          ? "Monochrome → BGR"
+          : "Color";
+
+        const gps = data.gps;
+        document.getElementById("gps-lat").textContent = gps.latitude.toFixed(7) + "°";
+        document.getElementById("gps-lon").textContent = gps.longitude.toFixed(7) + "°";
+        document.getElementById("gps-alt").textContent = gps.altitude_m.toFixed(2) + " m";
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    yoloToggle.addEventListener("change", async () => {
+      await fetch("/api/yolo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ enabled: yoloToggle.checked }),
+      });
+      refreshStatus();
+    });
+
+    refreshStatus();
+    setInterval(refreshStatus, 500);
+  </script>
+</body>
+</html>

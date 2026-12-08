@@ -1,0 +1,92 @@
+{
+  "generated_at": "2026-12-08T18:23:11",
+  "disclaimer": "Synthetic tests prove software logic. Live timing uses the USB camera. Detection distance requires a tape-measure bench or calibrated intrinsics \u2014 do not invent meters from uncalibrated pose.",
+  "results": [
+    {
+      "metric": "Camera acquisition",
+      "passed": true,
+      "observed": "Working (from prior live demo) \u2014 reconfirm with Arducam before CDR",
+      "method": "Prior live USB test / dashboard",
+      "details": {}
+    },
+    {
+      "metric": "AprilTag detection",
+      "passed": true,
+      "observed": "ID 0 detected",
+      "method": "Synthetic 36h11 marker",
+      "details": {
+        "latency_ms": 35.26,
+        "count": 1
+      }
+    },
+    {
+      "metric": "Image-space guidance",
+      "passed": true,
+      "observed": "66 px horizontal, 40 px vertical (TARGET BELOW / TARGET RIGHT)",
+      "method": "Synthetic offset marker",
+      "details": {
+        "state": "ALIGN",
+        "offset_x_px": 65.5,
+        "offset_y_px": 40.5,
+        "abs_offset_px": 77.0,
+        "direction": "TARGET BELOW / TARGET RIGHT",
+        "in_tolerance": false,
+        "target_seen": true,
+        "stable_count": 1,
+        "aligned_count": 0,
+        "loss_count": 0,
+        "reacquisition_time_s": null,
+        "note": "Vision guidance only \u2014 not an autonomous landing confirmation."
+      }
+    },
+    {
+      "metric": "Incorrect ID rejection",
+      "passed": true,
+      "observed": "ID 1 detected but ignored for guidance; state stayed SEARCH",
+      "method": "Synthetic AprilTag image (software proof)",
+      "details": {
+        "seen_ids": [
+          1
+        ],
+        "landing_seen": false,
+        "state": "SEARCH"
+      }
+    },
+    {
+      "metric": "Target-loss response",
+      "passed": true,
+      "observed": "After loss \u2192 SEARCH; reacquisition_time_s=0.412 (bench loop 0.000s); guidance withheld while lost",
+      "method": "Synthetic acquire \u2192 cover \u2192 uncover (software proof)",
+      "details": {
+        "acquired_state": "HOLD",
+        "final_state": "HOLD",
+        "reacquisition_time_s": 0.41243815422058105,
+        "lost_ended_in_search": true
+      }
+    },
+    {
+      "metric": "Live camera timing",
+      "passed": false,
+      "observed": "Skipped (--skip-live); use dashboard FPS / Tag ms",
+      "method": "n/a",
+      "details": {}
+    },
+    {
+      "metric": "Detection distance",
+      "passed": false,
+      "observed": "Not software-simulated \u2014 use tape-measure bench (see evidence markdown)",
+      "method": "Manual range test required for honest \u22653 m claim",
+      "details": {}
+    }
+  ],
+  "suggested_table_rows": {
+    "Camera acquisition": "Working (live USB) \u2014 confirm on demo day",
+    "AprilTag detection": "ID 0 detected",
+    "Image-space guidance": "66 px horizontal, 40 px vertical (TARGET BELOW / TARGET RIGHT)",
+    "Incorrect ID rejection": "ID 1 detected but ignored for guidance; state stayed SEARCH",
+    "Target-loss response": "After loss \u2192 SEARCH; reacquisition_time_s=0.412 (bench loop 0.000s); guidance withheld while lost",
+    "Detection distance": "Bench with tape measure (detection yes/no) \u2014 not filled by software alone",
+    "Processing rate": "Read dashboard Vision FPS during live run",
+    "AprilTag latency": "Read dashboard Tag latency during live run"
+  }
+}

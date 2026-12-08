@@ -1,0 +1,8 @@
+{
+  "fx": 600.0,
+  "fy": 600.0,
+  "cx": 320.0,
+  "cy": 240.0,
+  "dist": [0.0, 0.0, 0.0, 0.0, 0.0],
+  "note": "Replace with real OV9281 intrinsics from calibration. Without this file, pose/distance is disabled and labeled UNCALIBRATED."
+}
